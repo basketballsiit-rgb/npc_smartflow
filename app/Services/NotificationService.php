@@ -174,7 +174,7 @@ class NotificationService
         $docNo = $loan->document_number ?: 'ไม่มีเลขที่';
         $title = "📑 สัญญายืมเงิน (กค. 101) รอตัดยอดงบประมาณ";
         $message = "สัญญายืมเงินไปราชการเลขที่ {$docNo} ({$loan->borrower_name}) ยอดเงิน " . number_format($loan->total_loan_amount, 2) . " บาท รอยืนยันตัดยอดงบประมาณ";
-        $actionUrl = route('dashboard', ['tab' => 'document_tracking', 'from' => 'loan']);
+        $actionUrl = route('dashboard', ['tab' => 'document_tracking', 'from' => 'plan']);
 
         self::send($planStaff->pluck('id'), $title, $message, $actionUrl, 'loan', '📑', 'purple', 'loan_cut_' . $loan->id);
     }
@@ -322,6 +322,15 @@ class NotificationService
 
         // 2. Travel Loans pending budget cut (for Plan Head & Plan Staff)
         if ($user->isPlanHead() || $user->isPlanStaff() || $user->isAdmin()) {
+            // Ensure existing loan-cut notifications route directly to Plan Cut view (from=plan)
+            AppNotification::where('user_id', $user->id)
+                ->where(function ($q) {
+                    $q->where('reference_id', 'like', 'pending_cut_loan_%')
+                      ->orWhere('reference_id', 'like', 'loan_cut_%');
+                })
+                ->where('action_url', 'not like', '%from=plan%')
+                ->update(['action_url' => route('dashboard', ['tab' => 'document_tracking', 'from' => 'plan'])]);
+
             $pendingLoans = TravelLoan::where('loan_status', 'pending')
                 ->orWhereNull('plan_cut_at')
                 ->latest()
@@ -341,7 +350,7 @@ class NotificationService
                             'title' => '📑 สัญญายืมเงินรอแผนงานตัดยอดงบประมาณ',
                             'message' => "สัญญายืมเงินของ {$loan->borrower_name} (" . number_format($loan->total_loan_amount, 2) . " บาท) รอยืนยันตัดยอดงบ",
                             'type' => 'loan',
-                            'action_url' => route('dashboard', ['tab' => 'document_tracking', 'from' => 'loan']),
+                            'action_url' => route('dashboard', ['tab' => 'document_tracking', 'from' => 'plan']),
                             'icon' => '📑',
                             'color' => 'purple',
                             'reference_id' => $refId,

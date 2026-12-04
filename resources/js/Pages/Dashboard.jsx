@@ -23793,10 +23793,11 @@ ${itemsListText}
             });
         });
 
-        const trackingList = [...sourceTrackingProjects, ...travelLoanTrackingItems, ...routineTrackingItems].filter(p => {
-            if (!p.isTravelLoan && !p.isRoutineProcurement && !p.isNonProject && !p.hasExecutionSubmission) {
-                return false;
-            }
+        const allEligibleTrackingItems = [...sourceTrackingProjects, ...travelLoanTrackingItems, ...routineTrackingItems].filter(p => {
+            return Boolean(p.isTravelLoan || p.isRoutineProcurement || p.isNonProject || p.hasExecutionSubmission);
+        });
+
+        const trackingList = allEligibleTrackingItems.filter(p => {
             if (isProcurementView) {
                 // งานพัสดุ: แสดงเฉพาะรายการที่งานแผนได้ตัดยอดงบและส่งต่อให้งานพัสดุแล้วเท่านั้น
                 const isCutByPlan = Boolean(
@@ -23885,9 +23886,16 @@ ${itemsListText}
         ).length;
 
         // Action Required Items (Pending immediate action by current staff role)
-        const actionRequiredTrackingItems = trackingList.filter(p => {
+        const actionRequiredTrackingItems = (isPlanView ? allEligibleTrackingItems : trackingList).filter(p => {
             if (isPlanView) {
-                // In Plan Cut Register view, all items in trackingList are already cut as requested by user.
+                if (p.isTravelLoan) {
+                    return !p.plan_loan_cut_at || p.loanCategory === 'at_plan';
+                }
+                if (!p.isRoutineProcurement && !p.isNonProject && p.hasExecutionSubmission) {
+                    const needsProcCut = p.hasProcComponent && !p.isProcPlanCut && !p.plan_procurement_cut_at;
+                    const needsLoanCut = p.hasLoanComponent && !p.isLoanPlanCut && !p.plan_loan_cut_at;
+                    return needsProcCut || needsLoanCut;
+                }
                 return false;
             }
             if (isProcurementView) {
@@ -24357,7 +24365,7 @@ return (
                                     </p>
                                 </div>
                             </div>
-                            {!isPlanCutQueueOnly && (
+                            {!isPlanCutQueueOnly && !isPlanView && (
                                 <button
                                     type="button"
                                     onClick={() => setDocTrackingFilter(
