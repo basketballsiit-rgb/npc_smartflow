@@ -24289,8 +24289,44 @@ return (
                     </div>
                 </div>
 
-                {/* Proposer / Tracking KPI Cards */}
-                {!isStrictFinanceUser && (
+                {/* Plan View Top KPI Cards: Summary of Pending Budget-Cut Queue (Orange Cards) */}
+                {isPlanView && (() => {
+                    const pendingTotalCount = actionRequiredTrackingItems.length;
+                    const pendingLoanCount = actionRequiredTrackingItems.filter(p => p.isTravelLoan || (p.hasLoanComponent && !p.isLoanPlanCut && !p.plan_loan_cut_at)).length;
+                    const pendingProcCount = actionRequiredTrackingItems.filter(p => !p.isTravelLoan && p.hasProcComponent && !p.isProcPlanCut && !p.plan_procurement_cut_at).length;
+                    const pendingTotalBudget = actionRequiredTrackingItems.reduce((sum, p) => sum + (parseFloat(p.totalProcAmount) || parseFloat(p.allocated_budget) || parseFloat(p.estimated_budget) || parseFloat(p.loanAmount) || 0), 0);
+                    return (
+                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                            <div className="rounded-2xl border border-amber-200/80 bg-gradient-to-br from-white via-amber-50/40 to-orange-50/40 p-5 shadow-xs">
+                                <span className="text-xs font-bold uppercase tracking-wider text-amber-700">
+                                    รายการรอตัดยอดงบประมาณทั้งหมด
+                                </span>
+                                <p className="mt-1.5 text-2xl sm:text-3xl font-black text-amber-950">
+                                    {pendingTotalCount} รายการ
+                                </p>
+                            </div>
+                            <div className="rounded-2xl border border-amber-200/80 bg-gradient-to-br from-white via-amber-50/40 to-orange-50/40 p-5 shadow-xs">
+                                <span className="text-xs font-bold uppercase tracking-wider text-amber-700">
+                                    รอตัดยอดชุดจัดซื้อ / สัญญายืมเงิน
+                                </span>
+                                <p className="mt-1.5 text-2xl sm:text-3xl font-black text-amber-950">
+                                    {pendingProcCount} จัดซื้อ / {pendingLoanCount} ยืมเงิน
+                                </p>
+                            </div>
+                            <div className="rounded-2xl border border-amber-200/80 bg-gradient-to-br from-white via-amber-50/40 to-orange-50/40 p-5 shadow-xs">
+                                <span className="text-xs font-bold uppercase tracking-wider text-amber-700">
+                                    วงเงินงบประมาณรอตัดยอดรวม
+                                </span>
+                                <p className="mt-1.5 text-2xl sm:text-3xl font-black text-amber-950">
+                                    {new Intl.NumberFormat('th-TH', { style: 'currency', currency: 'THB' }).format(pendingTotalBudget)}
+                                </p>
+                            </div>
+                        </div>
+                    );
+                })()}
+
+                {/* Proposer / Tracking KPI Cards (for non-Plan, non-Finance views) */}
+                {!isStrictFinanceUser && !isPlanView && (
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                         <div className="rounded-2xl border border-purple-200/80 bg-gradient-to-br from-white via-purple-50/40 to-purple-100/40 p-5 shadow-xs">
                             <span className="text-xs font-bold uppercase tracking-wider text-purple-700">
@@ -24518,6 +24554,38 @@ return (
 
                 {!isPlanCutQueueOnly && (
                 <>
+                {/* Plan View Cut Register KPI Cards (Moved to bottom above Cut Details) */}
+                {isPlanView && (
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 pt-2">
+                        <div className="rounded-2xl border border-purple-200/80 bg-gradient-to-br from-white via-purple-50/40 to-purple-100/40 p-5 shadow-xs">
+                            <span className="text-xs font-bold uppercase tracking-wider text-purple-700">
+                                รายการที่ตัดยอดงบแล้วทั้งหมด
+                            </span>
+                            <p className="mt-1.5 text-2xl sm:text-3xl font-black text-purple-950">
+                                {trackingList.length} รายการ
+                            </p>
+                        </div>
+                        <div className="rounded-2xl border border-purple-200/80 bg-gradient-to-br from-white via-purple-50/40 to-purple-100/40 p-5 shadow-xs">
+                            <span className="text-xs font-bold uppercase tracking-wider text-purple-700">
+                                ตัดยอดชุดจัดซื้อ / สัญญายืมเงิน
+                            </span>
+                            <p className="mt-1.5 text-2xl sm:text-3xl font-black text-purple-950">
+                                {`${countPlanProcCut} จัดซื้อ / ${countPlanLoanCut} ยืมเงิน`}
+                            </p>
+                        </div>
+                        <div className="rounded-2xl border border-purple-200/80 bg-gradient-to-br from-white via-purple-50/40 to-purple-100/40 p-5 shadow-xs">
+                            <span className="text-xs font-bold uppercase tracking-wider text-purple-700">
+                                วงเงินงบประมาณที่ตัดยอดแล้วรวม
+                            </span>
+                            <p className="mt-1.5 text-2xl sm:text-3xl font-black text-purple-950">
+                                {new Intl.NumberFormat('th-TH', { style: 'currency', currency: 'THB' }).format(
+                                    trackingList.reduce((sum, p) => sum + (parseFloat(p.totalProcAmount) || parseFloat(p.allocated_budget) || parseFloat(p.estimated_budget) || parseFloat(p.loanAmount) || 0), 0)
+                                )}
+                            </p>
+                        </div>
+                    </div>
+                )}
+
                 {/* Filter and Search Bar */}
                 <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-3">
                     <div className="flex flex-wrap items-center gap-1.5">
