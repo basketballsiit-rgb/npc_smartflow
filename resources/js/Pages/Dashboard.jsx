@@ -23190,16 +23190,29 @@ ${itemsListText}
             const status = p.status;
             const allocBudget = (parseFloat(p.allocated_budget) || parseFloat(p.estimated_budget) || 0);
 
-            // Compute procurement sets and total procurement amount
+            // Compute procurement sets and total procurement amount (only real submitted sets, ignore auto-created empty dummy rows)
             const procSets = [];
+            let hasRealSubmittedProcSet = false;
             if (Array.isArray(p.procurements) && p.procurements.length > 0) {
                 p.procurements.forEach((procItem, procIdx) => {
                     const pAmt = parseFloat(procItem.total_amount) || (Array.isArray(procItem.items) ? procItem.items.reduce((s, it) => s + (parseFloat(it.total_price) || (parseFloat(it.quantity) * parseFloat(it.unit_price)) || 0), 0) : 0);
+                    const isRealSet = Boolean(
+                        (Array.isArray(procItem.items) && procItem.items.length > 0) ||
+                        pAmt > 0 ||
+                        procItem.created_by ||
+                        procItem.activity_name ||
+                        procItem.procurement_number ||
+                        procItem.plan_procurement_cut_at ||
+                        procItem.plan_loan_cut_at ||
+                        (procItem.status && procItem.status !== 'pending')
+                    );
+                    if (!isRealSet) return;
+                    hasRealSubmittedProcSet = true;
                     procSets.push({
                         id: procItem.id,
                         procurement_id: procItem.id,
-                        label: procItem.set_name || (procItem.department_name ? `ชุดที่ ${procIdx + 1}: แผนก${procItem.department_name}` : `ชุดที่ ${procIdx + 1}`),
-                        shortLabel: procItem.department_name ? `แผนก${procItem.department_name}` : `ชุดที่ ${procIdx + 1}`,
+                        label: procItem.set_name || (procItem.department_name ? `ชุดที่ ${procSets.length + 1}: แผนก${procItem.department_name}` : `ชุดที่ ${procSets.length + 1}`),
+                        shortLabel: procItem.department_name ? `แผนก${procItem.department_name}` : `ชุดที่ ${procSets.length + 1}`,
                         amount: pAmt,
                         items: procItem.items || [],
                         department_id: procItem.department_id,
@@ -23220,7 +23233,8 @@ ${itemsListText}
                         is_proc_set: true,
                     });
                 });
-            } else if (Array.isArray(p.procurement_items) && p.procurement_items.length > 0) {
+            }
+            if (procSets.length === 0 && Array.isArray(p.procurement_items) && p.procurement_items.length > 0) {
                 p.procurement_items.forEach((it, itIdx) => {
                     const itAmt = parseFloat(it.total_price) || (parseFloat(it.quantity) * parseFloat(it.unit_price)) || 0;
                     if (itAmt > 0) {
@@ -23233,7 +23247,7 @@ ${itemsListText}
                     });
                     }
                 });
-            } else if (Array.isArray(p.activities) && p.activities.length > 0) {
+            } else if (procSets.length === 0 && Array.isArray(p.activities) && p.activities.length > 0) {
                 p.activities.forEach((act, actIdx) => {
                     if (Array.isArray(act.procurement_items) && act.procurement_items.length > 0) {
                         const actProcSum = act.procurement_items.reduce((s, pi) => s + (parseFloat(pi.total_price) || 0), 0);
@@ -23475,8 +23489,8 @@ ${itemsListText}
             }
 
             const hasExecutionSubmission = Boolean(
-                procSets.length > 0 ||
-                hasExplicitLoanItems ||
+                hasRealSubmittedProcSet ||
+                (hasExplicitLoanItems && loanAmount > 0) ||
                 hasLoanDoc ||
                 hasLoanStatus ||
                 isLoanPlanCut ||
@@ -23793,7 +23807,7 @@ ${itemsListText}
             });
         });
 
-        const allEligibleTrackingItems = [...sourceTrackingProjects, ...travelLoanTrackingItems, ...routineTrackingItems].filter(p => {
+        const allEligibleTrackingItems = [...travelLoanTrackingItems, ...sourceTrackingProjects, ...routineTrackingItems].filter(p => {
             return Boolean(p.isTravelLoan || p.isRoutineProcurement || p.isNonProject || p.hasExecutionSubmission);
         });
 
