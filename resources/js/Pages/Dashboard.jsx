@@ -21715,29 +21715,8 @@ ${itemsListText}
         // Compute 5-level status for every project
         const projectsWithStatus = projectsList.map(p => {
             const st = getExecutionStatus(p);
-            const hasExecutionSubmission = Boolean(
-                procSets.length > 0 ||
-                hasExplicitLoanItems ||
-                hasLoanDoc ||
-                hasLoanStatus ||
-                isLoanPlanCut ||
-                isProcPlanCut ||
-                isProcReceived ||
-                isProcForwardedToFin ||
-                isProcFinReceived ||
-                isProcDisbursed ||
-                isLoanFinReceived ||
-                isLoanCleared ||
-                p.plan_procurement_cut_at ||
-                p.plan_loan_cut_at ||
-                p.plan_procurement_doc_number ||
-                p.plan_loan_doc_number ||
-                (proc && (proc.plan_procurement_cut_at || proc.plan_loan_cut_at || proc.procurement_number || (proc.status && proc.status !== 'pending')))
-            );
-
             return {
                 ...p,
-                hasExecutionSubmission,
                 _execStatus: st,
             };
         });
