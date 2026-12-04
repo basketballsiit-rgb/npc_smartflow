@@ -23185,6 +23185,7 @@ ${itemsListText}
         const isStrictFinanceUser = fromParam === 'finance' || (isFinanceStaff && !fromParam && !isAdmin);
         const isPlanView = fromParam === 'plan' || (isPlanStaff && !fromParam && !isAdmin);
         const isPowerTrackingUser = isAdmin || isPlanStaff || isProcurementStaff || isFinanceStaff || isExecutive;
+        const isPlanCutQueueOnly = !isPlanView && !isProcurementView && !isStrictFinanceUser && (isPlanStaff || isAdmin);
 
         // Collect projects based on user authority (combining master and proposer projects)
         const masterList = Array.isArray(allProjectsMaster) ? allProjectsMaster : [];
@@ -24348,6 +24349,15 @@ return (
                     spentSublabel: "รวมยอดชุดจัดซื้อจัดจ้าง & สัญญายืมเงินที่ปิดยอดแล้ว"
                 })}
 
+                {/* Empty State when Plan Cut Queue Only has no items */}
+                {isPlanCutQueueOnly && actionRequiredTrackingItems.length === 0 && (
+                    <div className="rounded-3xl border border-slate-200 bg-white p-10 text-center shadow-xs space-y-2">
+                        <div className="text-4xl">✅</div>
+                        <h3 className="text-base sm:text-lg font-black text-slate-800">ไม่มีรายการรอตัดยอดงบประมาณในขณะนี้</h3>
+                        <p className="text-xs sm:text-sm text-slate-500">รายการสัญญายืมเงินและชุดจัดซื้อจัดจ้างที่ส่งเข้ามาให้งานแผนตัดงบจะแสดงที่นี่โดยอัตโนมัติ</p>
+                    </div>
+                )}
+
                 {/* Urgent Action Banner (Priority Highlighting / Action Required) */}
                 {actionRequiredTrackingItems.length > 0 && (
                     <div className="rounded-3xl border-2 border-amber-300 bg-gradient-to-r from-amber-500/10 via-orange-500/5 to-purple-500/10 p-5 sm:p-6 shadow-md space-y-4">
@@ -24368,19 +24378,21 @@ return (
                                     </p>
                                 </div>
                             </div>
-                            <button
-                                type="button"
-                                onClick={() => setDocTrackingFilter(
-                                    isProcurementView 
-                                        ? (docTrackingFilter === 'at_procurement' ? 'all' : 'at_procurement')
-                                        : (docTrackingFilter === 'at_plan' ? 'all' : 'at_plan')
-                                )}
-                                className="self-start sm:self-auto px-3.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-black shadow-xs transition cursor-pointer"
-                            >
-                                {isProcurementView 
-                                    ? (docTrackingFilter === 'at_procurement' ? 'แสดงทั้งหมด ➔' : 'กรองเฉพาะรายการรอพัสดุ ➔')
-                                    : (docTrackingFilter === 'at_plan' ? 'แสดงทั้งหมด ➔' : 'กรองเฉพาะรายการรอตัดงบ ➔')}
-                            </button>
+                            {!isPlanCutQueueOnly && (
+                                <button
+                                    type="button"
+                                    onClick={() => setDocTrackingFilter(
+                                        isProcurementView 
+                                            ? (docTrackingFilter === 'at_procurement' ? 'all' : 'at_procurement')
+                                            : (docTrackingFilter === 'at_plan' ? 'all' : 'at_plan')
+                                    )}
+                                    className="self-start sm:self-auto px-3.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-black shadow-xs transition cursor-pointer"
+                                >
+                                    {isProcurementView 
+                                        ? (docTrackingFilter === 'at_procurement' ? 'แสดงทั้งหมด ➔' : 'กรองเฉพาะรายการรอพัสดุ ➔')
+                                        : (docTrackingFilter === 'at_plan' ? 'แสดงทั้งหมด ➔' : 'กรองเฉพาะรายการรอตัดงบ ➔')}
+                                </button>
+                            )}
                         </div>
 
                         {/* Urgent Cards Grid */}
@@ -24505,6 +24517,8 @@ return (
                     </div>
                 )}
 
+                {!isPlanCutQueueOnly && (
+                <>
                 {/* Filter and Search Bar */}
                 <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-3">
                     <div className="flex flex-wrap items-center gap-1.5">
@@ -26124,6 +26138,8 @@ return (
                             </form>
                         </div>
                     </div>
+                )}
+                </>
                 )}
 
                 {/* Approval Timeline & Sign-off History Modal */}
