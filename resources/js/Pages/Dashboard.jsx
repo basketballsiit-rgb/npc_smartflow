@@ -23196,15 +23196,14 @@ ${itemsListText}
             if (Array.isArray(p.procurements) && p.procurements.length > 0) {
                 p.procurements.forEach((procItem, procIdx) => {
                     const pAmt = parseFloat(procItem.total_amount) || (Array.isArray(procItem.items) ? procItem.items.reduce((s, it) => s + (parseFloat(it.total_price) || (parseFloat(it.quantity) * parseFloat(it.unit_price)) || 0), 0) : 0);
+                    const hasItems = Array.isArray(procItem.items) && procItem.items.length > 0 && pAmt > 0;
                     const isRealSet = Boolean(
-                        (Array.isArray(procItem.items) && procItem.items.length > 0) ||
-                        pAmt > 0 ||
+                        hasItems ||
                         procItem.created_by ||
                         procItem.activity_name ||
-                        procItem.procurement_number ||
                         procItem.plan_procurement_cut_at ||
                         procItem.plan_loan_cut_at ||
-                        (procItem.status && procItem.status !== 'pending')
+                        (procItem.status && !['pending', 'approved'].includes(procItem.status))
                     );
                     if (!isRealSet) return;
                     hasRealSubmittedProcSet = true;
@@ -23300,7 +23299,7 @@ ${itemsListText}
                 }
             }
             const hasLoanDoc = Boolean(p.plan_loan_doc_number || proc?.plan_loan_doc_number);
-            const hasLoanStatus = Boolean(loanStatus && loanStatus !== 'pending');
+            const hasLoanStatus = Boolean(loanStatus && ['plan_cut', 'finance_received', 'disbursed', 'cleared'].includes(loanStatus));
 
             let hasLoanComponent = false;
             let hasProcComponent = false;
@@ -23490,7 +23489,6 @@ ${itemsListText}
 
             const hasExecutionSubmission = Boolean(
                 hasRealSubmittedProcSet ||
-                (hasExplicitLoanItems && loanAmount > 0) ||
                 hasLoanDoc ||
                 hasLoanStatus ||
                 isLoanPlanCut ||
@@ -23505,7 +23503,7 @@ ${itemsListText}
                 p.plan_loan_cut_at ||
                 p.plan_procurement_doc_number ||
                 p.plan_loan_doc_number ||
-                (proc && (proc.plan_procurement_cut_at || proc.plan_loan_cut_at || proc.procurement_number || (proc.status && proc.status !== 'pending')))
+                (proc && (proc.plan_procurement_cut_at || proc.plan_loan_cut_at || (proc.status && !['pending', 'approved'].includes(proc.status))))
             );
 
             return {
@@ -24505,10 +24503,10 @@ return (
                                                         }
                                                     });
                                                 }}
-                                                className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white text-xs font-black shadow-xs hover:scale-102 active:scale-98 transition cursor-pointer"
+                                                className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-gradient-to-r from-amber-500 via-orange-500 to-amber-600 hover:from-amber-600 hover:to-orange-600 text-white text-xs font-black shadow-xs hover:scale-102 active:scale-98 transition cursor-pointer"
                                                 title="แผนงานตัดยอดและส่งต่อให้พัสดุ/การเงิน"
                                             >
-                                                <span>📊</span> แผนตัดยอดงบ ➔
+                                                <span>✂️</span> แผนงานตัดยอดงบประมาณ ➔
                                             </button>
                                         )}
                                     </div>
