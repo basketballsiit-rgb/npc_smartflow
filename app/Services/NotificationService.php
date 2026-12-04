@@ -174,7 +174,7 @@ class NotificationService
         $docNo = $loan->document_number ?: 'ไม่มีเลขที่';
         $title = "📑 สัญญายืมเงิน (กค. 101) รอตัดยอดงบประมาณ";
         $message = "สัญญายืมเงินไปราชการเลขที่ {$docNo} ({$loan->borrower_name}) ยอดเงิน " . number_format($loan->total_loan_amount, 2) . " บาท รอยืนยันตัดยอดงบประมาณ";
-        $actionUrl = route('dashboard', ['tab' => 'document_tracking']);
+        $actionUrl = route('dashboard', ['tab' => 'document_tracking', 'from' => 'loan']);
 
         self::send($planStaff->pluck('id'), $title, $message, $actionUrl, 'loan', '📑', 'purple', 'loan_cut_' . $loan->id);
     }
@@ -341,7 +341,7 @@ class NotificationService
                             'title' => '📑 สัญญายืมเงินรอแผนงานตัดยอดงบประมาณ',
                             'message' => "สัญญายืมเงินของ {$loan->borrower_name} (" . number_format($loan->total_loan_amount, 2) . " บาท) รอยืนยันตัดยอดงบ",
                             'type' => 'loan',
-                            'action_url' => route('dashboard', ['tab' => 'document_tracking']),
+                            'action_url' => route('dashboard', ['tab' => 'document_tracking', 'from' => 'loan']),
                             'icon' => '📑',
                             'color' => 'purple',
                             'reference_id' => $refId,

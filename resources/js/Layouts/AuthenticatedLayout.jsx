@@ -79,7 +79,7 @@ export default function AuthenticatedLayout({ header, children }) {
                        currentUrl.includes('action=new') ||
                        (currentUrl.includes('routine-budgets') && !isPlanStaff && !isAdmin) ||
                        (currentUrl.includes('tab=clearings') && (currentUrl.includes('from=loan') || currentUrl.includes('action=new') || (!currentUrl.includes('from=finance') && !isFinanceStaff))) ||
-                       (currentUrl.includes('tab=document_tracking') && (currentUrl.includes('from=loan') || (!currentUrl.includes('from=finance') && !isPlanStaff && !isProcurementStaff && !isFinanceStaff && !isAdmin)));
+                       (currentUrl.includes('tab=document_tracking') && (currentUrl.includes('from=loan') || (!currentUrl.includes('from=plan') && !currentUrl.includes('from=procurement') && !currentUrl.includes('from=finance') && (!isPlanStaff || isAdmin) && (!isProcurementStaff || isAdmin) && (!isFinanceStaff || isAdmin))));
             case 'procurement_hub':
                 return currentUrl.includes('from=procurement') ||
                        currentUrl.includes('tab=procurement') ||
@@ -96,7 +96,7 @@ export default function AuthenticatedLayout({ header, children }) {
                        currentUrl.includes('tab=budgets') ||
                        (currentUrl.includes('tab=reviews') && (isPlanStaff || isAdmin)) ||
                        ((isPlanStaff || isAdmin) && currentUrl.includes('routine-budgets')) ||
-                       (currentUrl.includes('tab=document_tracking') && (currentUrl.includes('from=plan') || (!currentUrl.includes('from=procurement') && !currentUrl.includes('from=finance') && !currentUrl.includes('from=loan') && (isPlanStaff || isAdmin)))) ||
+                       (currentUrl.includes('tab=document_tracking') && (currentUrl.includes('from=plan') || (!currentUrl.includes('from=procurement') && !currentUrl.includes('from=finance') && !currentUrl.includes('from=loan') && isPlanStaff && !isAdmin))) ||
                        (currentUrl.includes('tab=project_status') && (currentUrl.includes('from=plan') || (!currentUrl.includes('from=executive') && !currentUrl.includes('from=admin') && isPlanStaff))) ||
                        currentUrl.includes('tab=action_plan_report') ||
                        currentUrl.includes('tab=admin_strategies') ||
@@ -165,7 +165,7 @@ export default function AuthenticatedLayout({ header, children }) {
         if (isPureExecutive && (currentUrl.includes('tab=annual_budget_requests') || currentUrl.includes('tab=budgets') || currentUrl.includes('tab=action_plan_report') || currentUrl.includes('strategies/dashboard') || (typeof route !== 'undefined' && route().current('strategies.dashboard')))) {
             return 'executive_hub';
         }
-        if (currentUrl.includes('tab=annual_budget_requests') || currentUrl.includes('tab=budgets') || (currentUrl.includes('tab=reviews') && (isPlanStaff || isAdmin)) || ((isPlanStaff || isAdmin) && currentUrl.includes('routine-budgets')) || (currentUrl.includes('tab=document_tracking') && (currentUrl.includes('from=plan') || (!currentUrl.includes('from=procurement') && !currentUrl.includes('from=finance') && !currentUrl.includes('from=loan') && isPlanStaff))) || currentUrl.includes('tab=action_plan_report') || (currentUrl.includes('strategies/dashboard') || (typeof route !== 'undefined' && route().current('strategies.dashboard')))) {
+        if (currentUrl.includes('tab=annual_budget_requests') || currentUrl.includes('tab=budgets') || (currentUrl.includes('tab=reviews') && (isPlanStaff || isAdmin)) || ((isPlanStaff || isAdmin) && currentUrl.includes('routine-budgets')) || (currentUrl.includes('tab=document_tracking') && (currentUrl.includes('from=plan') || (!currentUrl.includes('from=procurement') && !currentUrl.includes('from=finance') && !currentUrl.includes('from=loan') && isPlanStaff && !isAdmin))) || currentUrl.includes('tab=action_plan_report') || (currentUrl.includes('strategies/dashboard') || (typeof route !== 'undefined' && route().current('strategies.dashboard')))) {
             return 'plan_hub';
         }
         if (currentUrl.includes('tab=admin_')) {
@@ -177,7 +177,7 @@ export default function AuthenticatedLayout({ header, children }) {
         if (currentUrl.includes('tab=central_budgets') || (currentUrl.includes('tab=clearings') && isFinanceStaff) || (currentUrl.includes('tab=document_tracking') && isFinanceStaff)) {
             return 'finance_hub';
         }
-        if (currentUrl.includes('routine-budgets') || (currentUrl.includes('tab=clearings') && !isFinanceStaff) || (currentUrl.includes('tab=document_tracking') && !isPlanStaff && !isProcurementStaff && !isFinanceStaff && !isAdmin)) {
+        if (currentUrl.includes('routine-budgets') || (currentUrl.includes('tab=clearings') && !isFinanceStaff) || (currentUrl.includes('tab=document_tracking') && (!currentUrl.includes('from=plan') && !currentUrl.includes('from=procurement') && !currentUrl.includes('from=finance') && (!isPlanStaff || isAdmin) && (!isProcurementStaff || isAdmin) && (!isFinanceStaff || isAdmin)))) {
             return 'procurement_loan';
         }
         if (currentUrl.includes('tab=proposals') || (currentUrl.includes('tab=reviews') && !isPlanStaff && !isExecutive && !isAdmin) || (typeof route !== 'undefined' && (route().current('projects.quick_create') || route().current('projects.create')))) {
@@ -701,10 +701,10 @@ export default function AuthenticatedLayout({ header, children }) {
                             <div className="pl-2.5 border-l-2 border-purple-400/30 ml-2 space-y-1 animate-in fade-in duration-150">
                                 <Link
                                     href={route('dashboard', { tab: 'document_tracking', from: 'loan' })}
-                                    className={getSubLinkClass(url.includes('tab=document_tracking') && !url.includes('from=finance'))}
+                                    className={getSubLinkClass(url.includes('tab=document_tracking') && (url.includes('from=loan') || (!url.includes('from=plan') && !url.includes('from=procurement') && !url.includes('from=finance') && (!isPlanStaff || isAdmin) && (!isProcurementStaff || isAdmin) && (!isFinanceStaff || isAdmin))))}
                                     title="กระดานจัดทำชุดจัดซื้อจัดจ้าง 4 ฉบับจากโครงการ"
                                 >
-                                    <span className={getPrefixClass(url.includes('tab=document_tracking') && !url.includes('from=finance'))}>└─</span>
+                                    <span className={getPrefixClass(url.includes('tab=document_tracking') && (url.includes('from=loan') || (!url.includes('from=plan') && !url.includes('from=procurement') && !url.includes('from=finance') && (!isPlanStaff || isAdmin) && (!isProcurementStaff || isAdmin) && (!isFinanceStaff || isAdmin))))}>└─</span>
                                     <span className="text-sm">📋</span>
                                     {isSidebarOpen && <span>จัดซื้อ & สัญญายืม (Kanban)</span>}
                                 </Link>
@@ -892,10 +892,10 @@ export default function AuthenticatedLayout({ header, children }) {
                             <div className="pl-2.5 border-l-2 border-amber-400/30 ml-2 space-y-1 animate-in fade-in duration-150">
                                 <Link
                                     href={route('dashboard', { tab: 'document_tracking', from: 'plan' })}
-                                    className={getSubLinkClass(url.includes('tab=document_tracking') && (url.includes('from=plan') || (!url.includes('from=procurement') && !url.includes('from=finance') && !url.includes('from=loan') && (isPlanStaff || isAdmin))))}
+                                    className={getSubLinkClass(url.includes('tab=document_tracking') && (url.includes('from=plan') || (!url.includes('from=procurement') && !url.includes('from=finance') && !url.includes('from=loan') && isPlanStaff && !isAdmin)))}
                                     title="ทะเบียนตัดยอดงบ ผง. (จัดซื้อจัดจ้าง / สัญญายืมเงิน)"
                                 >
-                                    <span className={getPrefixClass(url.includes('tab=document_tracking') && (url.includes('from=plan') || (!url.includes('from=procurement') && !url.includes('from=finance') && !url.includes('from=loan') && (isPlanStaff || isAdmin))), 'text-amber-300')}>●</span>
+                                    <span className={getPrefixClass(url.includes('tab=document_tracking') && (url.includes('from=plan') || (!url.includes('from=procurement') && !url.includes('from=finance') && !url.includes('from=loan') && isPlanStaff && !isAdmin)), 'text-amber-300')}>●</span>
                                     <span className="text-sm">📑</span>
                                     {isSidebarOpen && <span className="font-black text-amber-300">ตัดยอดงบ ผง. (จัดซื้อ/ยืมเงิน)</span>}
                                 </Link>
