@@ -21715,8 +21715,29 @@ ${itemsListText}
         // Compute 5-level status for every project
         const projectsWithStatus = projectsList.map(p => {
             const st = getExecutionStatus(p);
+            const hasExecutionSubmission = Boolean(
+                procSets.length > 0 ||
+                hasExplicitLoanItems ||
+                hasLoanDoc ||
+                hasLoanStatus ||
+                isLoanPlanCut ||
+                isProcPlanCut ||
+                isProcReceived ||
+                isProcForwardedToFin ||
+                isProcFinReceived ||
+                isProcDisbursed ||
+                isLoanFinReceived ||
+                isLoanCleared ||
+                p.plan_procurement_cut_at ||
+                p.plan_loan_cut_at ||
+                p.plan_procurement_doc_number ||
+                p.plan_loan_doc_number ||
+                (proc && (proc.plan_procurement_cut_at || proc.plan_loan_cut_at || proc.procurement_number || (proc.status && proc.status !== 'pending')))
+            );
+
             return {
                 ...p,
+                hasExecutionSubmission,
                 _execStatus: st,
             };
         });
@@ -23414,12 +23435,12 @@ ${itemsListText}
                         loanStatusText = '⏳ รอการเงินลงรับ';
                         loanBadgeClass = 'bg-amber-100 text-amber-900 border-amber-300 font-bold';
                         loanCategory = 'at_finance';
-                    } else if (status === 'approved' || p.current_approval_step >= 6) {
-                        loanLocation = 'อยู่ที่งานการเงิน (รอลงรับ)';
-                        loanHolder = 'รอเจ้าหน้าที่การเงินลงรับ';
-                        loanStatusText = '⏳ รอการเงินลงรับ';
+                    } else {
+                        loanLocation = 'อยู่ที่งานแผนงาน (รอตัดยอดงบ)';
+                        loanHolder = 'เจ้าหน้าที่งานแผนงาน';
+                        loanStatusText = '🏢 รอแผนงานตัดยอดสัญญายืมเงิน';
                         loanBadgeClass = 'bg-amber-100 text-amber-900 border-amber-300 font-bold';
-                        loanCategory = 'at_finance';
+                        loanCategory = 'at_plan';
                     }
                 }
 
@@ -23457,18 +23478,45 @@ ${itemsListText}
                         procStatusText = '📦 พัสดุลงรับเรื่องแล้ว (ดำเนินการจัดซื้อ)';
                         procBadgeClass = 'bg-blue-100 text-blue-900 border-blue-300 font-bold';
                         procCategory = 'at_procurement';
-                    } else if (isProcPlanCut || status === 'approved' || p.current_approval_step >= 6) {
+                    } else if (isProcPlanCut) {
                         procLocation = 'อยู่ที่งานพัสดุ (รอลงรับ)';
                         procHolder = (p.plan_procurement_doc_number || proc?.plan_procurement_doc_number) ? `เลขตัดยอดแผน: ${p.plan_procurement_doc_number || proc?.plan_procurement_doc_number}` : 'รอเจ้าหน้าที่พัสดุลงรับ';
                         procStatusText = '⏳ รอพัสดุลงรับ';
                         procBadgeClass = 'bg-amber-100 text-amber-900 border-amber-300 font-bold';
                         procCategory = 'at_procurement';
+                    } else {
+                        procLocation = 'อยู่ที่งานแผนงาน (รอตัดยอดงบ)';
+                        procHolder = 'เจ้าหน้าที่งานแผนงาน';
+                        procStatusText = '🏢 รอแผนงานตัดยอดจัดซื้อ';
+                        procBadgeClass = 'bg-amber-100 text-amber-900 border-amber-300 font-bold';
+                        procCategory = 'at_plan';
                     }
                 }
             }
 
+            const hasExecutionSubmission = Boolean(
+                procSets.length > 0 ||
+                hasExplicitLoanItems ||
+                hasLoanDoc ||
+                hasLoanStatus ||
+                isLoanPlanCut ||
+                isProcPlanCut ||
+                isProcReceived ||
+                isProcForwardedToFin ||
+                isProcFinReceived ||
+                isProcDisbursed ||
+                isLoanFinReceived ||
+                isLoanCleared ||
+                p.plan_procurement_cut_at ||
+                p.plan_loan_cut_at ||
+                p.plan_procurement_doc_number ||
+                p.plan_loan_doc_number ||
+                (proc && (proc.plan_procurement_cut_at || proc.plan_loan_cut_at || proc.procurement_number || (proc.status && proc.status !== 'pending')))
+            );
+
             return {
                 ...p,
+                hasExecutionSubmission,
                 loanLocation,
                 loanHolder,
                 loanStatusText,
@@ -23766,6 +23814,9 @@ ${itemsListText}
         });
 
         const trackingList = [...sourceTrackingProjects, ...travelLoanTrackingItems, ...routineTrackingItems].filter(p => {
+            if (!p.isTravelLoan && !p.isRoutineProcurement && !p.isNonProject && !p.hasExecutionSubmission) {
+                return false;
+            }
             if (isProcurementView) {
                 // งานพัสดุ: แสดงเฉพาะรายการที่งานแผนได้ตัดยอดงบและส่งต่อให้งานพัสดุแล้วเท่านั้น
                 const isCutByPlan = Boolean(
@@ -23830,7 +23881,7 @@ ${itemsListText}
         const countFinCompleted = trackingList.filter(p => p.isAllFinCompleted || (p.isTravelLoan && (p.isLoanDisbursed || p.isLoanCleared))).length;
 
         // General Metrics count
-        const countPlan = trackingList.filter(p => p.hasLoanComponent && p.loanCategory === 'at_plan').length;
+        const countPlan = trackingList.filter(p => (p.hasLoanComponent && p.loanCategory === 'at_plan') || (p.hasProcComponent && p.procCategory === 'at_plan')).length;
         const countPreliminary = trackingList.filter(p => p.status === 'preliminary').length;
         const countBudgetApproved = trackingList.filter(p => p.status === 'budget_approved').length;
 
@@ -23870,7 +23921,9 @@ ${itemsListText}
                 if (p.isTravelLoan) {
                     return !p.plan_loan_cut_at || p.loanCategory === 'at_plan';
                 }
-                if ((p.status === 'approved' || p.procurement_status === 'approved') && (!p.plan_procurement_cut_at || !p.plan_loan_cut_at)) {
+                const needsProcCut = p.hasProcComponent && !p.isProcPlanCut && !p.plan_procurement_cut_at;
+                const needsLoanCut = p.hasLoanComponent && !p.isLoanPlanCut && !p.plan_loan_cut_at;
+                if (p.hasExecutionSubmission && (needsProcCut || needsLoanCut)) {
                     return true;
                 }
             }
@@ -23896,7 +23949,8 @@ ${itemsListText}
                 if (docTrackingFilter === 'loan' && !(p.hasLoanComponent && (p.isLoanPlanCut || p.plan_loan_cut_at || p.plan_loan_doc_number || p.isLoanFinReceived || p.isLoanCleared))) return false;
             } else {
                 if (docTrackingFilter === 'at_plan' && !(
-                    p.hasLoanComponent && p.loanCategory === 'at_plan'
+                    (p.hasLoanComponent && p.loanCategory === 'at_plan') ||
+                    (p.hasProcComponent && p.procCategory === 'at_plan')
                 )) return false;
                 if (docTrackingFilter === 'preliminary' && p.status !== 'preliminary') return false;
                 if (docTrackingFilter === 'budget_approved' && p.status !== 'budget_approved') return false;
