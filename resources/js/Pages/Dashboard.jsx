@@ -6147,6 +6147,207 @@ export default function Dashboard({
     };
 
     // ==========================================
+    // ==========================================
+    // สรุปยอดงบประมาณแยกตามประเภทงบประมาณ + การ์ดยอดรวม (หน้าแรก ศูนย์ควบคุมหลัก)
+    // ==========================================
+    const renderBudgetBreakdownByCategorySection = () => {
+        const categoriesRaw = (fundingChannelProgress && fundingChannelProgress.length > 0)
+            ? fundingChannelProgress
+            : (planHeadData?.fundingChannelProgress || financeData?.fundingChannelProgress || []);
+
+        const activeCategories = categoriesRaw.filter(c =>
+            parseFloat(c.central_allocated || 0) > 0 ||
+            parseFloat(c.allocated || 0) > 0 ||
+            parseFloat(c.spent || 0) > 0 ||
+            parseFloat(c.encumbered || 0) > 0
+        );
+        const displayCategories = activeCategories.length > 0 ? activeCategories : categoriesRaw;
+
+        if (!displayCategories || displayCategories.length === 0) return null;
+
+        const formatTHB = (val) => new Intl.NumberFormat('th-TH', {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2,
+        }).format(parseFloat(val || 0));
+
+        const totalCentralAllocated = displayCategories.reduce((sum, c) => sum + parseFloat(c.central_allocated || 0), 0);
+        const totalEffectiveAllocated = displayCategories.reduce((sum, c) => sum + parseFloat(c.allocated || 0), 0);
+        const totalSpent = displayCategories.reduce((sum, c) => sum + parseFloat(c.spent || 0), 0);
+        const totalBase = totalCentralAllocated > 0 ? totalCentralAllocated : totalEffectiveAllocated;
+        const totalRemaining = Math.max(0, totalBase - totalSpent);
+        const totalPercentSpent = totalBase > 0 ? Math.min(100, (totalSpent / totalBase) * 100) : 0;
+
+        return (
+            <div className="rounded-3xl border border-slate-200/90 bg-white p-5 sm:p-6 shadow-sm space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                    <div className="flex items-center gap-2.5">
+                        <span className="text-2xl">💰</span>
+                        <div>
+                            <h3 className="text-base sm:text-lg font-black text-slate-900">
+                                สรุปยอดงบประมาณแยกตามประเภทงบประมาณ (จัดสรรจากส่วนกลาง &amp; การใช้จ่าย)
+                            </h3>
+                            <p className="text-xs text-slate-500">
+                                แสดงยอดที่ได้รับจัดสรรจากส่วนกลาง ยอดการใช้เงินไป ยอดคงเหลือ และเปอร์เซ็นต์การใช้จ่ายแยกตามหมวดงบประมาณ พร้อมยอดรวมทั้งหมด
+                            </p>
+                        </div>
+                    </div>
+                    {(isAdmin || isPlanStaff || isFinanceStaff) && (
+                        <button
+                            type="button"
+                            onClick={() => setActiveTab('central_budgets')}
+                            className="self-start sm:self-auto inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-200 text-xs font-black transition cursor-pointer"
+                        >
+                            <span>🏛️</span> จัดการงบส่วนกลาง ➔
+                        </button>
+                    )}
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                    {displayCategories.map((cat, idx) => {
+                        const centralAlloc = parseFloat(cat.central_allocated || 0);
+                        const effectiveAlloc = parseFloat(cat.allocated || 0);
+                        const spent = parseFloat(cat.spent || 0);
+                        const baseAmt = centralAlloc > 0 ? centralAlloc : effectiveAlloc;
+                        const remaining = Math.max(0, baseAmt - spent);
+                        const percentSpent = baseAmt > 0 ? Math.min(100, (spent / baseAmt) * 100) : 0;
+
+                        const barColor = percentSpent >= 90
+                            ? 'bg-rose-500'
+                            : (percentSpent >= 60 ? 'bg-amber-500' : 'bg-emerald-500');
+                        const badgeColor = percentSpent >= 90
+                            ? 'bg-rose-100 text-rose-800 border-rose-200'
+                            : (percentSpent >= 60 ? 'bg-amber-100 text-amber-800 border-amber-200' : 'bg-emerald-100 text-emerald-800 border-emerald-200');
+
+                        return (
+                            <div
+                                key={cat.id || `budget-cat-${idx}`}
+                                className="rounded-2xl border border-slate-200/90 bg-gradient-to-br from-white via-slate-50/50 to-purple-50/30 p-4 sm:p-5 shadow-xs hover:shadow-md hover:border-purple-300 transition flex flex-col justify-between gap-3"
+                            >
+                                <div className="flex items-start justify-between gap-2">
+                                    <div className="min-w-0">
+                                        <h4 className="text-sm font-black text-slate-900 leading-snug line-clamp-2" title={cat.name}>
+                                            {cat.name}
+                                        </h4>
+                                        {(cat.code || cat.fiscal_year) && (
+                                            <div className="flex flex-wrap items-center gap-1.5 mt-1">
+                                                {cat.code && (
+                                                    <span className="px-2 py-0.5 rounded-md bg-purple-100/80 text-purple-800 text-[10px] font-bold">
+                                                        {cat.code}
+                                                    </span>
+                                                )}
+                                                {cat.fiscal_year && (
+                                                    <span className="text-[10px] font-semibold text-slate-500">
+                                                        ปีงบ {cat.fiscal_year}
+                                                    </span>
+                                                )}
+                                            </div>
+                                        )}
+                                    </div>
+                                    <span className={`shrink-0 px-2.5 py-1 rounded-full border text-[11px] font-black font-mono ${badgeColor}`}>
+                                        ใช้ไป {percentSpent.toFixed(1)}%
+                                    </span>
+                                </div>
+
+                                <div className="space-y-1.5 text-xs border-t border-slate-100 pt-3">
+                                    <div className="flex items-center justify-between gap-2">
+                                        <span className="text-slate-600 font-semibold">ได้รับจัดสรรจากส่วนกลาง:</span>
+                                        <span className="font-mono font-black text-indigo-900">
+                                            ฿{formatTHB(centralAlloc)}
+                                        </span>
+                                    </div>
+                                    {centralAlloc === 0 && effectiveAlloc > 0 && (
+                                        <div className="flex items-center justify-between gap-2 text-[11px]">
+                                            <span className="text-slate-500">ยอดจัดสรรในแผน:</span>
+                                            <span className="font-mono font-bold text-slate-700">
+                                                ฿{formatTHB(effectiveAlloc)}
+                                            </span>
+                                        </div>
+                                    )}
+                                    <div className="flex items-center justify-between gap-2">
+                                        <span className="text-slate-600 font-semibold">ยอดการใช้เงินไป:</span>
+                                        <span className="font-mono font-black text-rose-600">
+                                            ฿{formatTHB(spent)}
+                                        </span>
+                                    </div>
+                                    <div className="flex items-center justify-between gap-2">
+                                        <span className="text-slate-600 font-semibold">ยอดคงเหลือ:</span>
+                                        <span className="font-mono font-black text-emerald-700">
+                                            ฿{formatTHB(remaining)}
+                                        </span>
+                                    </div>
+                                </div>
+
+                                <div className="space-y-1 pt-1">
+                                    <div className="flex items-center justify-between text-[11px] font-bold text-slate-600">
+                                        <span>อัตราการใช้จ่ายงบประมาณ</span>
+                                        <span className="font-mono text-slate-800">{percentSpent.toFixed(1)}%</span>
+                                    </div>
+                                    <div className="w-full h-2.5 rounded-full bg-slate-200/80 overflow-hidden">
+                                        <div
+                                            className={`h-full rounded-full transition-all duration-500 ${barColor}`}
+                                            style={{ width: `${Math.max(0, Math.min(100, percentSpent))}%` }}
+                                        />
+                                    </div>
+                                </div>
+                            </div>
+                        );
+                    })}
+
+                    {/* Total Summary Card at the end */}
+                    <div className="rounded-2xl bg-gradient-to-br from-indigo-900 via-purple-900 to-indigo-950 text-white p-4 sm:p-5 shadow-md border border-purple-400/30 flex flex-col justify-between gap-3">
+                        <div className="flex items-start justify-between gap-2">
+                            <div>
+                                <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-400/20 text-amber-300 text-[10px] font-bold border border-amber-300/30 mb-1.5">
+                                    <span>🏛️</span> สรุปรวมทุกประเภท ({displayCategories.length} หมวด)
+                                </div>
+                                <h4 className="text-base font-black text-white">
+                                    ยอดรวมงบประมาณทั้งหมด
+                                </h4>
+                            </div>
+                            <span className="shrink-0 px-2.5 py-1 rounded-full bg-amber-400 text-slate-950 text-[11px] font-black font-mono shadow-xs">
+                                ใช้ไป {totalPercentSpent.toFixed(1)}%
+                            </span>
+                        </div>
+
+                        <div className="space-y-1.5 text-xs border-t border-white/15 pt-3">
+                            <div className="flex items-center justify-between gap-2">
+                                <span className="text-purple-200 font-semibold">ได้รับจัดสรรจากส่วนกลางรวม:</span>
+                                <span className="font-mono font-black text-white text-sm">
+                                    ฿{formatTHB(totalCentralAllocated)}
+                                </span>
+                            </div>
+                            <div className="flex items-center justify-between gap-2">
+                                <span className="text-purple-200 font-semibold">ยอดการใช้เงินไปรวม:</span>
+                                <span className="font-mono font-black text-rose-300 text-sm">
+                                    ฿{formatTHB(totalSpent)}
+                                </span>
+                            </div>
+                            <div className="flex items-center justify-between gap-2">
+                                <span className="text-purple-200 font-semibold">ยอดคงเหลือรวม:</span>
+                                <span className="font-mono font-black text-emerald-300 text-sm">
+                                    ฿{formatTHB(totalRemaining)}
+                                </span>
+                            </div>
+                        </div>
+
+                        <div className="space-y-1 pt-1">
+                            <div className="flex items-center justify-between text-[11px] font-bold text-purple-200">
+                                <span>เปอร์เซ็นต์การใช้จ่ายรวม</span>
+                                <span className="font-mono text-amber-300">{totalPercentSpent.toFixed(1)}%</span>
+                            </div>
+                            <div className="w-full h-2.5 rounded-full bg-white/15 overflow-hidden">
+                                <div
+                                    className="h-full rounded-full bg-gradient-to-r from-amber-400 to-emerald-400 transition-all duration-500"
+                                    style={{ width: `${Math.max(0, Math.min(100, totalPercentSpent))}%` }}
+                                />
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        );
+    };
+
     // ศูนย์ควบคุมหลัก (Command Center Overview)
     // ==========================================
     const renderCommandCenterOverview = () => {
@@ -6464,6 +6665,9 @@ export default function Dashboard({
                         </div>
                     </div>
                 </div>
+
+                {/* 2.5 สรุปยอดงบประมาณแยกตามประเภทงบประมาณ + การ์ดยอดรวม */}
+                {renderBudgetBreakdownByCategorySection()}
 
                 {/* 3. การ์ดที่ 1: สถานะของโครงการในแต่ละระดับเพื่อติดตาม (5 ระดับ) */}
                 <div className="rounded-3xl border border-slate-200/90 bg-white p-5 sm:p-6 shadow-sm space-y-4">
