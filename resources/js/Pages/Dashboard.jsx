@@ -6211,78 +6211,88 @@ export default function Dashboard({
                         const remaining = Math.max(0, baseAmt - spent);
                         const percentSpent = baseAmt > 0 ? Math.min(100, (spent / baseAmt) * 100) : 0;
 
+                        const cardThemes = [
+                            { card: 'bg-gradient-to-br from-indigo-50 via-blue-50/80 to-indigo-100/70 border-2 border-indigo-200 hover:border-indigo-400', code: 'bg-indigo-600 text-white' },
+                            { card: 'bg-gradient-to-br from-sky-50 via-cyan-50/80 to-sky-100/70 border-2 border-sky-200 hover:border-sky-400', code: 'bg-sky-600 text-white' },
+                            { card: 'bg-gradient-to-br from-purple-50 via-fuchsia-50/70 to-purple-100/70 border-2 border-purple-200 hover:border-purple-400', code: 'bg-purple-700 text-white' },
+                            { card: 'bg-gradient-to-br from-teal-50 via-emerald-50/70 to-teal-100/70 border-2 border-teal-200 hover:border-teal-400', code: 'bg-teal-700 text-white' },
+                            { card: 'bg-gradient-to-br from-amber-50 via-orange-50/70 to-amber-100/70 border-2 border-amber-200 hover:border-amber-400', code: 'bg-amber-600 text-white' },
+                            { card: 'bg-gradient-to-br from-rose-50 via-pink-50/70 to-rose-100/70 border-2 border-rose-200 hover:border-rose-400', code: 'bg-rose-600 text-white' },
+                        ];
+                        const theme = cardThemes[idx % cardThemes.length];
+
                         const barColor = percentSpent >= 90
-                            ? 'bg-rose-500'
-                            : (percentSpent >= 60 ? 'bg-amber-500' : 'bg-emerald-500');
+                            ? 'bg-rose-600'
+                            : (percentSpent >= 60 ? 'bg-amber-500' : 'bg-emerald-600');
                         const badgeColor = percentSpent >= 90
-                            ? 'bg-rose-100 text-rose-800 border-rose-200'
-                            : (percentSpent >= 60 ? 'bg-amber-100 text-amber-800 border-amber-200' : 'bg-emerald-100 text-emerald-800 border-emerald-200');
+                            ? 'bg-rose-600 text-white border-rose-700'
+                            : (percentSpent >= 60 ? 'bg-amber-500 text-slate-950 border-amber-600' : 'bg-emerald-600 text-white border-emerald-700');
 
                         return (
                             <div
                                 key={cat.id || `budget-cat-${idx}`}
-                                className="rounded-2xl border border-slate-200/90 bg-gradient-to-br from-white via-slate-50/50 to-purple-50/30 p-4 sm:p-5 shadow-xs hover:shadow-md hover:border-purple-300 transition flex flex-col justify-between gap-3"
+                                className={`rounded-2xl p-4 sm:p-5 shadow-sm hover:shadow-md transition flex flex-col justify-between gap-3 ${theme.card}`}
                             >
                                 <div className="flex items-start justify-between gap-2">
                                     <div className="min-w-0">
-                                        <h4 className="text-sm font-black text-slate-900 leading-snug line-clamp-2" title={cat.name}>
+                                        <h4 className="text-sm sm:text-base font-black text-slate-950 leading-snug line-clamp-2" title={cat.name}>
                                             {cat.name}
                                         </h4>
                                         {(cat.code || cat.fiscal_year) && (
-                                            <div className="flex flex-wrap items-center gap-1.5 mt-1">
+                                            <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
                                                 {cat.code && (
-                                                    <span className="px-2 py-0.5 rounded-md bg-purple-100/80 text-purple-800 text-[10px] font-bold">
+                                                    <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold shadow-2xs ${theme.code}`}>
                                                         {cat.code}
                                                     </span>
                                                 )}
                                                 {cat.fiscal_year && (
-                                                    <span className="text-[10px] font-semibold text-slate-500">
+                                                    <span className="px-2 py-0.5 rounded-md bg-white/80 text-slate-800 border border-slate-300/70 text-[10px] font-bold">
                                                         ปีงบ {cat.fiscal_year}
                                                     </span>
                                                 )}
                                             </div>
                                         )}
                                     </div>
-                                    <span className={`shrink-0 px-2.5 py-1 rounded-full border text-[11px] font-black font-mono ${badgeColor}`}>
+                                    <span className={`shrink-0 px-2.5 py-1 rounded-full border text-xs font-black font-mono shadow-2xs ${badgeColor}`}>
                                         ใช้ไป {percentSpent.toFixed(1)}%
                                     </span>
                                 </div>
 
-                                <div className="space-y-1.5 text-xs border-t border-slate-100 pt-3">
+                                <div className="bg-white/95 rounded-xl p-3 border border-slate-200/80 shadow-2xs space-y-2 text-xs sm:text-[13px]">
                                     <div className="flex items-center justify-between gap-2">
-                                        <span className="text-slate-600 font-semibold">ได้รับจัดสรรจากส่วนกลาง:</span>
-                                        <span className="font-mono font-black text-indigo-900">
+                                        <span className="text-slate-800 font-bold">ได้รับจัดสรรจากส่วนกลาง:</span>
+                                        <span className="font-mono font-black text-indigo-950 text-sm sm:text-base">
                                             ฿{formatTHB(centralAlloc)}
                                         </span>
                                     </div>
                                     {centralAlloc === 0 && effectiveAlloc > 0 && (
-                                        <div className="flex items-center justify-between gap-2 text-[11px]">
-                                            <span className="text-slate-500">ยอดจัดสรรในแผน:</span>
-                                            <span className="font-mono font-bold text-slate-700">
+                                        <div className="flex items-center justify-between gap-2 text-xs">
+                                            <span className="text-slate-600 font-semibold">ยอดจัดสรรในแผน:</span>
+                                            <span className="font-mono font-bold text-slate-800">
                                                 ฿{formatTHB(effectiveAlloc)}
                                             </span>
                                         </div>
                                     )}
                                     <div className="flex items-center justify-between gap-2">
-                                        <span className="text-slate-600 font-semibold">ยอดการใช้เงินไป:</span>
-                                        <span className="font-mono font-black text-rose-600">
+                                        <span className="text-slate-800 font-bold">ยอดการใช้เงินไป:</span>
+                                        <span className="font-mono font-black text-rose-700 text-sm sm:text-base">
                                             ฿{formatTHB(spent)}
                                         </span>
                                     </div>
-                                    <div className="flex items-center justify-between gap-2">
-                                        <span className="text-slate-600 font-semibold">ยอดคงเหลือ:</span>
-                                        <span className="font-mono font-black text-emerald-700">
+                                    <div className="flex items-center justify-between gap-2 border-t border-slate-100 pt-1.5">
+                                        <span className="text-slate-800 font-bold">ยอดคงเหลือ:</span>
+                                        <span className="font-mono font-black text-emerald-700 text-sm sm:text-base">
                                             ฿{formatTHB(remaining)}
                                         </span>
                                     </div>
                                 </div>
 
-                                <div className="space-y-1 pt-1">
-                                    <div className="flex items-center justify-between text-[11px] font-bold text-slate-600">
+                                <div className="space-y-1">
+                                    <div className="flex items-center justify-between text-xs font-bold text-slate-800">
                                         <span>อัตราการใช้จ่ายงบประมาณ</span>
-                                        <span className="font-mono text-slate-800">{percentSpent.toFixed(1)}%</span>
+                                        <span className="font-mono font-black text-slate-950">{percentSpent.toFixed(1)}%</span>
                                     </div>
-                                    <div className="w-full h-2.5 rounded-full bg-slate-200/80 overflow-hidden">
+                                    <div className="w-full h-3 rounded-full bg-white/90 border border-slate-300/70 overflow-hidden">
                                         <div
                                             className={`h-full rounded-full transition-all duration-500 ${barColor}`}
                                             style={{ width: `${Math.max(0, Math.min(100, percentSpent))}%` }}
